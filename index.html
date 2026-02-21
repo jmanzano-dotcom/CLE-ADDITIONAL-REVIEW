@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Lenten Quiz</title>
+
+<style>
+body{
+    font-family:"Times New Roman", serif;
+    background:linear-gradient(135deg,#d8c6ff,#b497ff);
+    text-align:center;
+    margin:0;
+}
+
+.container{
+    background:white;
+    width:60%;
+    margin:60px auto;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 0 15px rgba(0,0,0,0.2);
+}
+
+h1{
+    color:#6a0dad;
+}
+
+button{
+    background:#8a6cff;
+    color:white;
+    border:none;
+    padding:10px 20px;
+    font-size:18px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#6a0dad;
+}
+
+.choice{
+    display:block;
+    text-align:left;
+    padding:10px;
+    margin:8px 0;
+    border-radius:6px;
+}
+
+.correct{
+    background:#b7f5b7;
+}
+
+.wrong{
+    background:#ffb3b3;
+}
+
+#feedback{
+    margin-top:15px;
+    font-weight:bold;
+    color:#6a0dad;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="startScreen">
+<h1>Lenten Quiz</h1>
+<p>Enter your name before starting:</p>
+<input type="text" id="studentName" placeholder="Your Name">
+<br><br>
+<button onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div id="quizScreen" style="display:none;">
+<h2 id="question"></h2>
+<div id="choices"></div>
+<button onclick="submitAnswer()">Submit</button>
+<p id="feedback"></p>
+</div>
+
+<div id="resultScreen" style="display:none;">
+<h1 id="resultText"></h1>
+</div>
+
+</div>
+
+<script>
+
+let studentName="";
+let currentQuestion=0;
+let score=0;
+let selected=null;
+
+const questions=[
+{q:"What is the Latin word for Lent?",
+c:["Resurrectio","Quadragesima","Alleluia","Passio"],a:1},
+
+{q:"What does the Latin word for Lent mean?",
+c:["Fortieth","Fasting","Repentance","Sacrifice"],a:0},
+
+{q:"What are the 3 Pillars of Lent?",
+c:["Prayer, Worship, and Service",
+"Fasting, Confession, and Penance",
+"Prayer, Fasting, and Almsgiving",
+"Sacrifice, Silence, and Study"],a:2},
+
+{q:"When does the Lenten season begin?",
+c:["Palm Sunday","Good Friday","Holy Thursday","Ash Wednesday"],a:3},
+
+{q:"When does the Lenten season end?",
+c:["Sundown on Holy Thursday","Easter Sunday morning","Good Friday at 3 PM","Holy Saturday midnight"],a:0},
+
+{q:"How many days is the Lenten season?",
+c:["30 days","33 days","40 days","50 days"],a:2},
+
+{q:"What is the liturgical color during Lent?",
+c:["Red","White","Green","Purple"],a:3},
+
+{q:"Which two days during Lent are days of fasting and abstinence?",
+c:["Palm Sunday and Easter Sunday",
+"Ash Wednesday and Good Friday",
+"Holy Thursday and Good Friday",
+"Ash Wednesday and Holy Saturday"],a:1},
+
+{q:"What is omitted during the Lenten season at Mass?",
+c:["The Lord's Prayer and the Creed",
+"The Homily and the Offertory",
+"The Alleluia and the Gloria",
+"The Kyrie and the Sanctus"],a:2},
+
+{q:"Where does the ash used on Ash Wednesday come from?",
+c:["Burned incense from the previous year",
+"Old palms burned and blessed on Tuesday before Ash Wednesday",
+"Blessed charcoal from the Easter Vigil fire",
+"Ashes from burned Christmas decorations"],a:1},
+
+{q:"Which of the following is NOT one of the phrases said during the imposition of ashes?",
+c:["Repent and believe in the Gospel.",
+"Remember that you are dust, and to dust you shall return.",
+"Go and sin no more.",
+"Both A and B are correct phrases"],a:2},
+
+{q:"How long did it rain during the time of Noah?",
+c:["20 days and 20 nights","30 days and 30 nights","40 days and 40 nights","50 days and 50 nights"],a:2},
+
+{q:"How long did Moses flee in Midian after killing an Egyptian?",
+c:["20 years","30 years","40 years","50 years"],a:2},
+
+{q:"What did Moses receive after praying and fasting for 40 days on Mount Sinai?",
+c:["The Ark of the Covenant","The Book of Psalms","The 10 Commandments","The Promised Land"],a:2},
+
+{q:"How long did the Israelites wander in the desert?",
+c:["20 years","30 years","50 years","40 years"],a:3},
+
+{q:"What did the Israelites eat while wandering in the desert for 40 years?",
+c:["Bread and fish","Manna","Quail and water","Fruits and vegetables"],a:1},
+
+{q:"How long did Jesus fast and pray before His public ministry?",
+c:["3 days and 3 nights","7 days and 7 nights","40 days and 40 nights","30 days and 30 nights"],a:2},
+
+{q:"How long did Jesus remain on earth after His resurrection before ascending into Heaven?",
+c:["7 days","20 days","33 days","40 days"],a:3},
+
+{q:"What two sacraments did Jesus institute at the Last Supper?",
+c:["Baptism and Confirmation","Holy Orders and the Holy Eucharist",
+"Anointing of the Sick and Reconciliation","Marriage and Baptism"],a:1},
+
+{q:"What humble act did Jesus perform for His disciples at the Last Supper?",
+c:["He anointed their heads with oil","He washed their feet",
+"He gave them each a blessing","He broke bread and fed them"],a:1},
+
+{q:"What is there NO celebration of on Good Friday?",
+c:["The Seven Last Words","Veneration of the Cross","Holy Mass","Holy Communion"],a:2},
+
+{q:"What event is commemorated on Good Friday?",
+c:["The Resurrection of Jesus","The Ascension of Jesus",
+"The Birth of Jesus","The Death of Jesus on Calvary"],a:3},
+
+{q:"What takes place from 12–3 PM on Good Friday?",
+c:["The Easter Vigil","The Stations of the Cross",
+"The Seven Last Words of Jesus","Veneration of the Cross"],a:2},
+
+{q:"What happens at 3 PM on Good Friday?",
+c:["Easter Vigil Mass","Lighting of the Paschal Candle",
+"Veneration of the Cross with Holy Communion",
+"Renewal of Baptismal Promises"],a:2},
+
+{q:"What three blessings occur during the Easter Vigil on Holy Saturday?",
+c:["Blessing of oil, water, and bread",
+"Blessing of fire, the paschal candle, and water",
+"Blessing of palms, ashes, and incense",
+"Blessing of salt, candles, and wine"],a:1},
+
+{q:"What does the Paschal Candle symbolize?",
+c:["The Holy Spirit","The light of Scripture","The Risen Christ","The flame of the Holy Trinity"],a:2},
+
+{q:"What is renewed during the Easter Vigil?",
+c:["Marriage Vows","Confirmation Promises","Ordination Promises","Baptismal Promises"],a:3},
+
+{q:"What is the liturgical color of the Easter Season?",
+c:["Purple","Red","Green","White"],a:3},
+
+{q:"What is celebrated on the Second Sunday of Easter?",
+c:["Good Shepherd Sunday","Ascension Sunday","Feast of Divine Mercy","Pentecost Sunday"],a:2},
+
+{q:"What is the Fourth Sunday of Easter called?",
+c:["Divine Mercy Sunday","Good Shepherd Sunday","Ascension Sunday","Pentecost Sunday"],a:1},
+
+{q:"What is celebrated on the Seventh Sunday of Easter?",
+c:["Pentecost Sunday","Divine Mercy Sunday","Good Shepherd Sunday","Ascension Sunday"],a:3},
+
+{q:"What is the liturgical color on Pentecost Sunday?",
+c:["White","Purple","Red","Green"],a:2},
+
+{q:"What is Pentecost Sunday in relation to the Easter Season?",
+c:["The first day","The middle","The last day","A separate season"],a:2},
+
+{q:"What are the two highest celebrations in the Catholic Church?",
+c:["Pentecost and All Saints Day","Christmas and Easter",
+"Lent and Advent","Easter and Ascension Sunday"],a:1},
+
+{q:"What do both Christmas and Easter have in common?",
+c:["Both have a 40-day preparation period",
+"Both use the liturgical color purple",
+"Both have an octave or 8-day prolongation with the Gloria",
+"Both begin with ashes"],a:2}
+];
+
+function startQuiz(){
+studentName=document.getElementById("studentName").value.trim();
+if(studentName===""){
+alert("Please enter your name.");
+return;
+}
+document.getElementById("startScreen").style.display="none";
+document.getElementById("quizScreen").style.display="block";
+loadQuestion();
+}
+
+function loadQuestion(){
+selected=null;
+document.getElementById("feedback").innerHTML="";
+let q=questions[currentQuestion];
+document.getElementById("question").innerText=
+(currentQuestion+1)+". "+q.q;
+
+let html="";
+q.c.forEach((choice,index)=>{
+html+=`
+<label class="choice">
+<input type="radio" name="choice" onclick="selected=${index}">
+${choice}
+</label>`;
+});
+document.getElementById("choices").innerHTML=html;
+}
+
+function submitAnswer(){
+if(selected===null){
+alert("Select an answer.");
+return;
+}
+
+let labels=document.querySelectorAll(".choice");
+let correct=questions[currentQuestion].a;
+
+labels.forEach((lab,i)=>{
+if(i===correct) lab.classList.add("correct");
+if(i===selected && i!==correct) lab.classList.add("wrong");
+});
+
+if(selected===correct){
+score++;
+setTimeout(nextQuestion,1500);
+}else{
+document.getElementById("feedback").innerText=
+"Correct Answer: "+questions[currentQuestion].c[correct];
+
+setTimeout(nextQuestion,5000);
+}
+}
+
+function nextQuestion(){
+currentQuestion++;
+if(currentQuestion<questions.length){
+loadQuestion();
+}else{
+showResult();
+}
+}
+
+function showResult(){
+document.getElementById("quizScreen").style.display="none";
+document.getElementById("resultScreen").style.display="block";
+
+document.getElementById("resultText").innerText=
+`Congratulations ${studentName}! You got ${score} out of ${questions.length}.`;
+}
+
+</script>
+</body>
+</html>
